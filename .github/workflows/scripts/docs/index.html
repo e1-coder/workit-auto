@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WORKiT Auto Studio Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --blue:#3b82f6; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px; background:var(--bg); color:var(--text); font-family:'IBM Plex Sans Thai',sans-serif; }
+    .wrap { max-width:960px; margin:0 auto; }
+    h1 { margin:0 0 8px; font-size:26px; }
+    .sub { color:var(--muted); margin-bottom:20px; font-size:14px; }
+    .card { background:var(--card); border-radius:14px; padding:18px; margin-bottom:16px; border:1px solid #334155; }
+    .row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+    input[type="text"], input[type="password"], input[type="number"] {
+      background:#0f172a; color:#fff; border:1px solid #475569; border-radius:8px; padding:9px 12px; font-family:inherit;
+    }
+    button {
+      background:var(--blue); color:#fff; border:none; border-radius:8px; padding:10px 16px;
+      font-family:inherit; font-weight:600; cursor:pointer;
+    }
+    button.sec { background:#334155; }
+    button.go { background:var(--green); color:#052e16; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+    .b-pending { background:#334155; color:#cbd5e1; }
+    .b-done { background:#14532d; color:#86efac; }
+    .b-partial { background:#78350f; color:#fde68a; }
+    .b-error { background:#7f1d1d; color:#fca5a5; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; }
+    th, td { text-align:left; padding:10px 8px; border-bottom:1px solid #334155; font-size:14px; }
+    .status-bar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    a { color:#60a5fa; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🎬 WORKiT Auto Studio</h1>
+    <div class="sub">ควบคุมการสร้างคลิป 3D + เสียงพากย์ฟรี + หน้าปก 9:16 ขึ้น Google Drive และแจ้งเตือนผ่าน Discord</div>
+
+    <!-- ตั้งค่า GitHub (เก็บเฉพาะในเบราว์เซอร์ของคุณ ปลอดภัย 100%) -->
+    <div class="card">
+      <div class="row">
+        <input id="ghOwner" type="text" placeholder="GitHub Username" style="width:180px" />
+        <input id="ghRepo" type="text" placeholder="Repo Name (workit-auto)" style="width:190px" />
+        <input id="ghToken" type="password" placeholder="GitHub Token (PAT: workflow)" style="flex:1; min-width:220px" />
+        <button class="sec" onclick="saveConfig()">💾 บันทึกการตั้งค่า</button>
+      </div>
+    </div>
+
+    <!-- สถานะการทำงาน Real-time -->
+    <div class="card status-bar">
+      <div id="liveStatus">⏳ สถานะระบบ: รอเชื่อมต่อ GitHub...</div>
+      <button class="sec" onclick="refreshAll()">🔄 รีเฟรชสถานะ</button>
+    </div>
+
+    <!-- ปุ่มควบคุม + เลือกภาษา -->
+    <div class="card">
+      <div class="row">
+        <label><input type="checkbox" id="langTH" checked /> 🇹🇭 ภาษาไทย (TH)</label>
+        <label><input type="checkbox" id="langEN" checked /> 🇺🇸 ภาษาอังกฤษ (EN)</label>
+        <label>สูงสุด/รอบ: <input id="maxItems" type="number" value="10" min="1" max="20" style="width:70px" /></label>
+        <button class="go" onclick="triggerRun(true)">🚀 เริ่มสร้างเรื่องที่ติ๊กไว้</button>
+        <button onclick="triggerRun(false)">⚡ รันคิวอัตโนมัติ (ตามจำนวนสูงสุด)</button>
+      </div>
+    </div>
+
+    <!-- ตารางรายการคิว -->
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:36px"><input type="checkbox" id="checkAll" onclick="toggleAll(this)" /></th>
+            <th style="width:60px">#</th>
+            <th>ชื่อเรื่อง</th>
+            <th style="width:130px">ภาษาที่เสร็จ</th>
+            <th style="width:110px">สถานะ</th>
+          </tr>
+        </thead>
+        <tbody id="topicBody">
+          <tr><td colspan="5" style="color:#94a3b8">กรอกข้อมูล GitHub ด้านบนแล้วกดบันทึกเพื่อโหลดคิวงาน</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    function loadConfig() {
+      $("ghOwner").value = localStorage.getItem("wk_owner") || "";
+      $("ghRepo").value = localStorage.getItem("wk_repo") || "workit-auto";
+      $("ghToken").value = localStorage.getItem("wk_token") || "";
+      if ($("ghOwner").value) refreshAll();
+    }
+
+    function saveConfig() {
+      localStorage.setItem("wk_owner", $("ghOwner").value.trim());
+      localStorage.setItem("wk_repo", $("ghRepo").value.trim());
+      localStorage.setItem("wk_token", $("ghToken").value.trim());
+      refreshAll();
+    }
+
+    function getHeaders() {
+      const h = { "Accept": "application/vnd.github+json" };
+      const t = $("ghToken").value.trim();
+      if (t) h["Authorization"] = `Bearer ${t}`;
+      return h;
+    }
+
+    function toggleAll(src) {
+      document.querySelectorAll(".topic-chk").forEach(c => c.checked = src.checked);
+    }
+
+    async function loadTopics() {
+      const owner = $("ghOwner").value.trim(), repo = $("ghRepo").value.trim();
+      if (!owner || !repo) return;
+      const url = `https://raw.githubusercontent.com/${owner}/${repo}/main/topics.json?t=${Date.now()}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const topics = await res.json();
+      $("topicBody").innerHTML = topics.map(t => `
+        <tr>
+          <td><input type="checkbox" class="topic-chk" value="${t.id}" /></td>
+          <td><b>#${t.id}</b></td>
+          <td>${t.title}</td>
+          <td>${(t.done_langs || []).map(l => `✅ ${l}`).join(" ") || "-"}</td>
+          <td><span class="badge b-${t.status || 'pending'}">${t.status || 'pending'}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadLiveStatus() {
+      const owner = $("ghOwner").value.trim(), repo = $("ghRepo").value.trim();
+      if (!owner || !repo) return;
+      const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/actions/workflows/workit_auto.yml/runs?per_page=1`, { headers: getHeaders() });
+      if (!res.ok) { $("liveStatus").innerHTML = "⚠️ โหลดสถานะไม่ได้ (ตรวจสอบ Username/Repo)"; return; }
+      const data = await res.json();
+      const run = data.workflow_runs?.[0];
+      if (!run) { $("liveStatus").innerHTML = "💤 ยังไม่เคยสั่งรันระบบ"; return; }
+      const icon = run.status === "in_progress" ? "⚙️ กำลังเรนเดอร์..." : run.status === "queued" ? "⏳ อยู่ในคิว..." : (run.conclusion === "success" ? "✅ รอบล่าสุดเสร็จสมบูรณ์" : "⚠️ รอบล่าสุดมีข้อผิดพลาด");
+      $("liveStatus").innerHTML = `<b>${icon}</b> (${new Date(run.updated_at).toLocaleString("th-TH")}) — <a href="${run.html_url}" target="_blank">ดู Log สด</a>`;
+    }
+
+    async function triggerRun(onlySelected) {
+      const owner = $("ghOwner").value.trim(), repo = $("ghRepo").value.trim(), token = $("ghToken").value.trim();
+      if (!owner || !repo || !token) return alert("กรุณากรอก GitHub Username, Repo และ Token ก่อนครับ");
+
+      const langs = [];
+      if ($("langTH").checked) langs.push("TH");
+      if ($("langEN").checked) langs.push("EN");
+      if (!langs.length) return alert("กรุณาเลือกอย่างน้อย 1 ภาษาครับ");
+
+      let topicIds = "";
+      if (onlySelected) {
+        const ids = [...document.querySelectorAll(".topic-chk:checked")].map(c => c.value);
+        if (!ids.length) return alert("กรุณาติ๊กเลือกอย่างน้อย 1 เรื่องครับ");
+        topicIds = ids.join(",");
+      }
+
+      const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/actions/workflows/workit_auto.yml/dispatches`, {
+        method: "POST",
+        headers: { ...getHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ref: "main",
+          inputs: {
+            topic_ids: topicIds,
+            languages: langs.join(","),
+            max_items: $("maxItems").value || "10"
+          }
+        })
+      });
+
+      if (res.status === 204) {
+        alert("🚀 ส่งคำสั่งเริ่มสร้างคลิปแล้ว! รอรับแจ้งเตือนใน Discord ได้เลยครับ");
+        setTimeout(loadLiveStatus, 3000);
+      } else {
+        alert("❌ สั่งรันไม่สำเร็จ (เช็กว่า Token มีสิทธิ์ workflow หรือไม่)");
+      }
+    }
+
+    function refreshAll() { loadTopics(); loadLiveStatus(); }
+    loadConfig();
+    setInterval(loadLiveStatus, 15000);
+  </script>
+</body>
+</html>
