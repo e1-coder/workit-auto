@@ -160,15 +160,17 @@ async def render_html_video(client: genai.Client, html_code: str, lang: str, out
     script_text = textarea.text.strip()
     audio_bytes, audio_mime = generate_fenrir_tts(client, script_text, lang)
 
-    async with async_playwright() as p:
+        async with async_playwright() as p:
         browser = await p.chromium.launch(
-            headless=True,
+            headless=False,
             args=[
                 "--use-gl=angle",
                 "--use-angle=swiftshader",
+                "--enable-unsafe-swiftshader",
                 "--enable-webgl",
                 "--ignore-gpu-blocklist",
                 "--no-sandbox",
+                "--disable-gpu-sandbox",
                 "--autoplay-policy=no-user-gesture-required",
             ],
         )
@@ -176,6 +178,8 @@ async def render_html_video(client: genai.Client, html_code: str, lang: str, out
             accept_downloads=True, viewport={"width": 1280, "height": 900}
         )
         page = await context.new_page()
+        page.on("pageerror", lambda err: print(f"[HTML PageError] {err}"))
+        page.on("console", lambda msg: print(f"[HTML Console {msg.type}] {msg.text}") if msg.type == "error" else None)
 
         await page.route(
             "https://api.elevenlabs.io/v1/text-to-speech/**",
