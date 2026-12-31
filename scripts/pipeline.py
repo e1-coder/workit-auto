@@ -22,7 +22,7 @@ WORK_DIR = ROOT_DIR / "build_output"
 MASTER_RULES = """
 ต่อจากโปรเจกต์เดิมของช่อง WORKiT (ซีรีส์ Motion Infographic แนวตั้ง 9:16 • 1080x1920 • 60 FPS) โดยยึดตามกติกาเหล่านี้ทุกครั้ง:
 1. ภาพและสี: 8K Chaos V-Ray Isometric 3D + Zero-Flicker Hardware Z-Buffer บนฉากสว่างสะอาดตา (#FFFFFF / #F8FAFC ถึง #E8F1FC) ตัวอักษร #0F172A กฎเหล็กสีวัตถุจริงตามธรรมชาติ (ห้ามสีซีด จาง ขาว เทา หรือมัว) แยก PCB/ชิ้นส่วนเป็นอิสระ มีตัวหนังสือบนชิปตรงระนาบผิวและทิศทางกล้อง ตัดคำไทยถูกต้อง (IBM Plex Sans Thai / Noto Sans Thai) ห้ามใช้ `&` ในภาษาไทย ห้ามใส่ป้ายแบ่งยุค ห้ามมีป้ายเล็กๆ ด้านบนหรือเส้น Timeline แนวตั้ง
-2. ประสิทธิภาพ: ล็อก 60 FPS แท้, pixelRatio(1), shadow map 1024x1024, แชร์ Geometry/Material หรือ InstancedMesh, ไม่มี SSAO/multi-pass bloom
+2. ประสิทธิภาพ: ล็อก 60 FPS แท้, pixelRatio(1), shadow map 1024x1024, แชร์ Geometry/Material หรือ InstancedMesh, ไม่มี SSAO/multi-pass bloom ใช้ Three.js CDN จาก https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js และตั้งค่า WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
 3. เสียงและ API: มีช่อง <input id="elKey" value="" placeholder="...">, <textarea id="scriptInput">...</textarea>, และปุ่ม <button id="startBtn">...</button> ที่ยิงไป https://api.elevenlabs.io/v1/text-to-speech/... แล้วสั่งดาวน์โหลดไฟล์ .webm อัตโนมัติเมื่อจบเสียง ห้ามเด้ง alert ค้าง ไม่ใส่ BGM ปรับ SFX +30% ซิงก์จาก audioCtx.currentTime - audioStartTime
 4. โครงสร้างบทพากย์: คุมความยาวบทพากย์ให้อ่านจบในประมาณ 45-60 วินาที (Hook 3 วินาทีแรก -> คืออะไร -> หน้าที่ -> บทบาท -> ความสำคัญ -> ปิดท้ายด้วย "และกดติดตาม" / "and subscribe")
 """
