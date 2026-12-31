@@ -15,9 +15,6 @@ on:
         description: "จำนวนเรื่องสูงสุดต่อรอบ"
         required: false
         default: "10"
-  # เอาเครื่องหมาย # ออกทั้ง 2 บรรทัดล่าง หากต้องการให้รันอัตโนมัติทุกวัน 02:00 น. (เวลาไทย)
-  # schedule:
-  #   - cron: "0 19 * * *"
 
 permissions:
   contents: write
@@ -51,14 +48,13 @@ jobs:
           fi
           playwright install-deps chromium
 
-    - name: Setup rclone for Google Drive
-     env:
-       RCLONE_CONFIG_CONTENT: ${{ secrets.RCLONE_CONFIG }}
-     run: |
-       sudo apt-get update && sudo apt-get install -y rclone
-       mkdir -p ~/.config/rclone
-       printf "%s\n" "$RCLONE_CONFIG_CONTENT" > ~/.config/rclone/rclone.conf
-
+      - name: Setup rclone for Google Drive
+        env:
+          RCLONE_CONFIG_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y rclone
+          mkdir -p ~/.config/rclone
+          printf "%s\n" "$RCLONE_CONFIG_CONTENT" > ~/.config/rclone/rclone.conf
 
       - name: Run WORKiT Pipeline
         env:
