@@ -1,0 +1,12 @@
+[
+  { "id": 28, "slug": "Hard_Disk_Drive", "title": "Hard Disk Drive (HDD) — จานแม่เหล็กหมุนความจุสูง", "status": "pending", "done_langs": [] },
+  { "id": 29, "slug": "Solid_State_Drive", "title": "Solid State Drive (SSD) — หน่วยความจำแฟลชความเร็วสูง", "status": "pending", "done_langs": [] },
+  { "id": 30, "slug": "NVMe_M2", "title": "NVMe M.2 — มาตรฐานสื่อบันทึกข้อมูลความเร็วสูงผ่าน PCIe", "status": "pending", "done_langs": [] },
+  { "id": 31, "slug": "SATA_Interface", "title": "SATA Interface — พอร์ตเชื่อมต่อสื่อบันทึกข้อมูลยุคคลาสสิก", "status": "pending", "done_langs": [] },
+  { "id": 32, "slug": "Optical_Disc_CD_DVD", "title": "Optical Disc (CD/DVD/Blu-ray) — แผ่นแสงเลเซอร์บันทึกข้อมูล", "status": "pending", "done_langs": [] },
+  { "id": 33, "slug": "USB_Flash_Drive", "title": "USB Flash Drive — หน่วยความจำพกพายอดนิยม", "status": "pending", "done_langs": [] },
+  { "id": 34, "slug": "SD_Card_MicroSD", "title": "SD Card & MicroSD — การ์ดความจำขนาดจิ๋ว", "status": "pending", "done_langs": [] },
+  { "id": 35, "slug": "RAID_Storage", "title": "RAID Storage — การรวมดิสก์เพื่อความเร็วและความปลอดภัย", "status": "pending", "done_langs": [] },
+  { "id": 36, "slug": "NAS_Storage", "title": "NAS (Network Attached Storage) — เซิร์ฟเวอร์เก็บข้อมูลส่วนตัว", "status": "pending", "done_langs": [] },
+  { "id": 37, "slug": "Cloud_Storage", "title": "Cloud Storage — พื้นที่จัดเก็บข้อมูลบนศูนย์ข้อมูลออนไลน์", "status": "pending", "done_langs": [] }
+]
