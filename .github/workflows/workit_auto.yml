@@ -1,0 +1,76 @@
+name: WORKiT Auto Video Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic_ids:
+        description: "เลขเรื่อง เช่น 28,29 (เว้นว่าง = ทำคิว pending อัตโนมัติ)"
+        required: false
+        default: ""
+      languages:
+        description: "ภาษาที่ต้องการ (TH, EN, หรือ TH,EN)"
+        required: true
+        default: "TH,EN"
+      max_items:
+        description: "จำนวนเรื่องสูงสุดต่อรอบ"
+        required: false
+        default: "10"
+  # เอาเครื่องหมาย # ออกทั้ง 2 บรรทัดล่าง หากต้องการให้รันอัตโนมัติทุกวัน 02:00 น. (เวลาไทย)
+  # schedule:
+  #   - cron: "0 19 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  render-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache Playwright Browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium
+
+      - name: Install Dependencies
+        run: |
+          pip install playwright edge-tts beautifulsoup4 google-genai requests
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install chromium
+          fi
+          playwright install-deps chromium
+
+      - name: Setup rclone for Google Drive
+        run: |
+          sudo apt-get update && sudo apt-get install -y rclone
+          mkdir -p ~/.config/rclone
+          printf "%s" "${{ secrets.RCLONE_CONFIG }}" > ~/.config/rclone/rclone.conf
+
+      - name: Run WORKiT Pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GDRIVE_FOLDER_URL: ${{ secrets.GDRIVE_FOLDER_URL }}
+          TOPIC_IDS: ${{ github.event.inputs.topic_ids }}
+          LANGUAGES: ${{ github.event.inputs.languages || 'TH,EN' }}
+          MAX_ITEMS: ${{ github.event.inputs.max_items || '10' }}
+        run: python scripts/pipeline.py
+
+      - name: Save Updated Status
+        run: |
+          git config user.name "WORKiT Bot"
+          git config user.email "bot@workit.local"
+          git add topics.json
+          git diff --staged --quiet || git commit -m "chore: update WORKiT topic statuses"
+          git push
