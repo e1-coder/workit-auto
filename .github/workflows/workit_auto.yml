@@ -42,7 +42,7 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          pip install playwright edge-tts beautifulsoup4 google-genai requests
+          pip install playwright edge-tts gTTS beautifulsoup4 google-genai requests
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
             playwright install chromium
           fi
