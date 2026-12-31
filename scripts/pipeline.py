@@ -7,6 +7,7 @@ import urllib.parse
 from pathlib import Path
 
 import edge_tts
+from gtts import gTTS
 import requests
 from bs4 import BeautifulSoup
 from google import genai
@@ -102,7 +103,19 @@ async def render_html_video(html_code: str, lang: str, output_video: Path):
         raise ValueError(f"ไม่พบ #scriptInput ใน HTML ({lang})")
 
     script_text = textarea.text.strip()
-    await edge_tts.Communicate(script_text, VOICE_MAP[lang], rate="+5%").save(str(temp_mp3))
+    tts_ok = False
+for attempt in range(2):
+    try:
+        await edge_tts.Communicate(script_text, VOICE_MAP[lang], rate="+5%").save(str(temp_mp3))
+        if temp_mp3.exists() and temp_mp3.stat().st_size > 1000:
+            tts_ok = True
+            break
+    except Exception as e:
+        print(f"[Edge-TTS Retry {attempt+1}/2] {e}")
+        await asyncio.sleep(5)
+if not tts_ok:
+    print(f"[TTS Fallback] Switching to gTTS ({lang})...")
+    gTTS(text=script_text, lang="th" if lang == "TH" else "en").save(str(temp_mp3))
     mp3_bytes = temp_mp3.read_bytes()
 
     async with async_playwright() as p:
