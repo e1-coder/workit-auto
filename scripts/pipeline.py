@@ -103,19 +103,21 @@ async def render_html_video(html_code: str, lang: str, output_video: Path):
         raise ValueError(f"ไม่พบ #scriptInput ใน HTML ({lang})")
 
     script_text = textarea.text.strip()
+
     tts_ok = False
-for attempt in range(2):
-    try:
-        await edge_tts.Communicate(script_text, VOICE_MAP[lang], rate="+5%").save(str(temp_mp3))
-        if temp_mp3.exists() and temp_mp3.stat().st_size > 1000:
-            tts_ok = True
-            break
-    except Exception as e:
-        print(f"[Edge-TTS Retry {attempt+1}/2] {e}")
-        await asyncio.sleep(5)
-if not tts_ok:
-    print(f"[TTS Fallback] Switching to gTTS ({lang})...")
-    gTTS(text=script_text, lang="th" if lang == "TH" else "en").save(str(temp_mp3))
+    for attempt in range(2):
+        try:
+            await edge_tts.Communicate(script_text, VOICE_MAP[lang], rate="+5%").save(str(temp_mp3))
+            if temp_mp3.exists() and temp_mp3.stat().st_size > 1000:
+                tts_ok = True
+                break
+        except Exception as e:
+            print(f"[Edge-TTS Retry {attempt+1}/2] {e}")
+            await asyncio.sleep(5)
+    if not tts_ok:
+        print(f"[TTS Fallback] Switching to gTTS ({lang})...")
+        gTTS(text=script_text, lang="th" if lang == "TH" else "en").save(str(temp_mp3))
+
     mp3_bytes = temp_mp3.read_bytes()
 
     async with async_playwright() as p:
@@ -130,12 +132,16 @@ if not tts_ok:
                 "--autoplay-policy=no-user-gesture-required",
             ],
         )
-        context = await browser.new_context(accept_downloads=True, viewport={"width": 1280, "height": 900})
+        context = await browser.new_context(
+            accept_downloads=True, viewport={"width": 1280, "height": 900}
+        )
         page = await context.new_page()
 
         await page.route(
             "https://api.elevenlabs.io/v1/text-to-speech/**",
-            lambda route: route.fulfill(status=200, content_type="audio/mpeg", body=mp3_bytes),
+            lambda route: route.fulfill(
+                status=200, content_type="audio/mpeg", body=mp3_bytes
+            ),
         )
         await page.goto(temp_html.resolve().as_uri(), wait_until="networkidle")
         await page.fill("#elKey", "FREE_EDGE_TTS")
@@ -151,7 +157,9 @@ if not tts_ok:
 
 
 async def generate_thumbnails(thumb_prompt: str, headlines: dict, file_stem: str, langs: list[str]):
-    encoded = urllib.parse.quote(f"{thumb_prompt}, clean white studio background, no text, 8k isometric 3d render")
+    encoded = urllib.parse.quote(
+        f"{thumb_prompt}, clean white studio background, no text, 8k isometric 3d render"
+    )
     img_url = f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&nologo=true&model=flux"
     bg_path = WORK_DIR / f"{file_stem}_bg.jpg"
     bg_path.parent.mkdir(parents=True, exist_ok=True)
@@ -242,7 +250,6 @@ async def main():
         try:
             assets = generate_topic_assets(client, topic, langs)
 
-            # บันทึก Metadata
             meta_file = WORK_DIR / "Metadata" / f"{file_stem}.txt"
             meta_file.parent.mkdir(parents=True, exist_ok=True)
             meta_file.write_text(
@@ -250,7 +257,6 @@ async def main():
                 encoding="utf-8",
             )
 
-            # เรนเดอร์วิดีโอแต่ละภาษา
             for lang in langs:
                 html_code = assets.get(f"html_{lang.lower()}", "")
                 if not html_code:
@@ -260,15 +266,16 @@ async def main():
                 if lang not in topic["done_langs"]:
                     topic["done_langs"].append(lang)
 
-            # เจนหน้าปก 9:16 แยกภาษา
             await generate_thumbnails(
                 assets.get("thumb_prompt", topic["title"]),
-                {"TH": assets.get("thumb_headline_th", topic["title"]), "EN": assets.get("thumb_headline_en", topic["slug"])},
+                {
+                    "TH": assets.get("thumb_headline_th", topic["title"]),
+                    "EN": assets.get("thumb_headline_en", topic["slug"]),
+                },
                 file_stem,
                 langs,
             )
 
-            # อัปโหลดขึ้น Google Drive ทันทีหลังจบแต่ละเรื่อง
             upload_to_gdrive()
 
             topic["status"] = "done" if set(["TH", "EN"]).issubset(set(topic["done_langs"])) else "partial"
@@ -279,7 +286,6 @@ async def main():
             error_logs.append(f"❌ **#{file_stem}**: `{e}`")
             print(f"[Error #{file_stem}] {e}")
 
-        # เซฟสถานะลง topics.json ทุกรอบ และเว้นช่วงกัน Gemini Rate Limit
         TOPICS_FILE.write_text(json.dumps(topics, ensure_ascii=False, indent=2), encoding="utf-8")
         if idx < len(selected) - 1:
             time.sleep(20)
